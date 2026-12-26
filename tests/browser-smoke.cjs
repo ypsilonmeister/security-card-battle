@@ -86,7 +86,7 @@ async function assets(p) {
 }
 
 const api=require('../game.js'), {action,inspect} = require('./play-policy.cjs');
-const visibleBoard=['#end','#hand button','#alertList','#event','#log','#help','#observed'];
+const visibleBoard=['#end','#hand button','#alertList','#event','#reserve','#log','#help','#observed','.handover'];
 const firstNum=s=>Number.parseInt(s,10);
 async function board(p,v) {
   inspect(v);
@@ -99,6 +99,26 @@ async function board(p,v) {
   const t=await p.locator('#observed').textContent();
   if(v.observed.band==null) assert.match(t,/未観測|未確認|観測なし|まだ/);
   else {assert(t.includes(v.observed.band));assert(t.includes(String(v.observed.round)));}
+  assert.equal(Number(await p.locator('#operation').textContent()),v.round);
+  const waiting=v.alerts.filter(a=>!a.investigated),confirmed=v.alerts.filter(a=>a.result?.genuine&&!a.result.responded);
+  assert.deepEqual(await p.locator('#alerts [data-alert]').evaluateAll(xs=>xs.map(b=>b.dataset.alert)),
+    [...confirmed,...waiting.slice().reverse()].map(a=>a.id),'desk must list every unresolved case, including older ones');
+  const summary=await p.locator('#queueSummary').textContent();
+  assert(summary.includes('未調査 '+waiting.length+'件')&&summary.includes('要対処 '+confirmed.length+'件'));
+  for(const a of [...confirmed,...waiting].slice(0,2)){
+    const txt=await p.locator('#alerts button[data-alert="'+a.id+'"]').textContent();
+    assert(txt.includes(a.clue));assert(txt.includes(a.investigated?'封じ込め 工数1':'調査 工数'+v.investigateCost));
+  }
+  assert.equal((await p.locator('#reserve').textContent()).includes('使用済み'),v.emergencyUsed);
+  if(!v.effort&&!v.endWarning)assert.match(await p.locator('#decision').textContent(),/残工数0/);
+  const safe=await p.evaluate(()=>{
+    const box=document.querySelector('#feedbackSlot .cb-feedback:not([hidden])');if(!box)return true;
+    const rect=box.getBoundingClientRect(), host=document.querySelector('.handover').getBoundingClientRect();
+    return getComputedStyle(box).position==='static' && rect.top>=host.top-1 &&
+      host.top>=document.querySelector('.hand-panel').getBoundingClientRect().bottom-1 &&
+      host.bottom<=document.querySelector('.commands').getBoundingClientRect().top+1;
+  });
+  assert(safe,'feedback must stay in its non-overlay area');
   await noLeak(p);
 }
 async function closeDialog(p) {
@@ -189,6 +209,14 @@ async function match(browser,url,size,seed,policy,key){
 }
 async function keyboard(browser,url) {
   const {p,errors}=await setup(browser,url,viewports[2],42);
+  await p.locator('#reserve').click();
+  assert.match(await p.locator('#dialogBody').textContent(),/締めの確認画面/);
+  assert.equal(await p.locator('#emergency, #openWarning').count(),0,'early stop must not be playable');
+  await p.locator('#reserveClose').click();
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'reserve');
+  await p.locator('#alerts [data-alert]').first().click();
+  await p.locator('#backToInbox').click();assert.equal(await p.locator('#dialogTitle').textContent(),'警報受信箱');
+  await p.locator('#inboxClose').click();assert.equal(await p.evaluate(()=>document.activeElement.dataset.alert),'N1');
   await p.locator('#help').focus();await p.keyboard.press('Enter');
   assert(await p.locator('#dialog').isVisible());
   for(let i=0;i<6;i++){await p.keyboard.press('Tab');assert(await p.locator('#dialog').evaluate(d=>d.contains(document.activeElement)||document.activeElement===document.body),'keyboard focus reached a control behind the modal');}

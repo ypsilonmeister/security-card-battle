@@ -61,3 +61,20 @@ test('late reset cannot escape its own end-of-year field burden, paired same-see
   }
   assert(checked);
 });
+
+test('emergency reserve is public but activation still requires the critical close warning',()=>{
+  const m=Game.create({seed:7});let v=m.view();
+  assert.equal(v.emergencyUsed,false);assert(!v.canEmergency);assert(!m.emergency().ok);
+  while(!v.endWarning&&!v.over){m.end();v=m.view();}
+  assert(!v.over&&v.endWarning&&v.canEmergency);
+  assert(m.emergency().ok);v=m.view();assert(v.emergencyUsed);assert(!v.canEmergency);assert(!m.emergency().ok);
+  m.end();assert(m.view().emergencyUsed);
+});
+
+test('shift log explains hand rotation and EDR second arrival without identifying an unopened alert',()=>{
+  const m=Game.create({seed:3}),a=m.view().hand.find(c=>c.id==='A2'&&c.ok);
+  assert(m.play(a.uid).ok);m.end();const v=m.view(), log=v.log.filter(x=>x.round===2).map(x=>x.text).join(' ');
+  assert.match(log,/古い通常札《/);assert.match(log,/新しい勤務の工数/);assert.match(log,/EDRによる追加照会1件/);
+  assert.equal(v.alerts.filter(a=>a.round===2).length,2);
+  assert(!v.alerts.some(a=>a.result));assert(!/誤検知|未承認|真偽判明/.test(log));
+});
