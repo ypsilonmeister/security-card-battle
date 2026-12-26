@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#091a22"><meta name="description" content="怪しい通知が一件。このために現場を止める？ 予算と情シス工数で一年を守る、ソロ用の情報セキュリティカードバトル。">
+<title>情報セキュリティカードバトル｜情シス当直室</title>
+<link rel="icon" href="assets/illustrations/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="engine/feedback.css"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="shell">
+<section id="intro" class="landing" aria-labelledby="title">
+  <div class="land-nav"><span class="wordmark"><i class="brand-mark"></i> 当直室 <small>／ SECURITY OPS</small></span><span class="serial">SOLO GAME <b>06</b></span></div>
+  <div class="land-main">
+    <div class="land-copy"><div class="eyebrow"><i class="led"></i> OPERATIONS DESK <span>/</span> オンコール</div>
+    <h1 id="title">情報セキュリティ<span>カードバトル</span></h1>
+    <p class="lead">この通知一件のために、<br><em>全社を止めますか。</em></p>
+    <p class="deck">あなたは情シスの当直担当。警報を調べるか、対策に予算を使うか。現場を回しながら、情報漏洩を起こさず年度末を迎えよう。</p>
+    <div class="land-actions"><button id="start" class="primary">当直を始める <span aria-hidden="true">→</span></button><button id="introHelp" class="plain">遊び方</button></div>
+    </div>
+    <div class="hero-ill" aria-hidden="true">
+    <div class="hero-head"><span>FIG. 01</span><b>当直引継票</b><span>OPS / 06</span></div>
+    <div class="hero-grid"><img src="assets/illustrations/morning.svg" alt=""><div class="paper-stamp">引継待ち</div></div>
+    <div class="hero-foot"><b>情シス当直室</b><span>SHIFT HANDOVER</span><i></i></div>
+    </div>
+  </div><footer class="land-foot"><span>カードバトルシリーズ <b>06</b></span><span>1人用　／　全12期</span></footer>
+</section>
+<section id="board" class="board" aria-label="情シス当直室" hidden>
+  <header class="mast"><span class="wordmark"><i class="brand-mark"></i> 当直室 <small>／ SECURITY OPS</small></span><nav aria-label="記録と設定"><button id="log">当直記録</button><button id="help">遊び方</button><button id="settings" aria-label="設定">設定</button></nav></header>
+  <div class="shift"><div class="shift-name"><div class="eyebrow">OPERATION <span>/</span> 06</div><h1>情報セキュリティ<span>カードバトル</span></h1></div><div class="calendar"><div class="cycle"><span>勤務</span><b id="round">01</b><small id="remaining">残り12期</small></div><div id="ticks" aria-hidden="true"></div></div></div>
+  <section class="metrics" aria-label="公開リソース">
+    <div><span><i>◇</i>利便性</span><strong id="convenience"></strong><small>現場の使いやすさ</small></div>
+    <div><span><i>▱</i>年度予算</span><strong id="budget"></strong><small>四半期に補充</small></div>
+    <div><span><i>◷</i>情シス工数</span><strong id="effort"></strong><small>今期使える時間</small></div>
+    <div><span><i>◫</i>シャドーIT</span><strong id="shadow"></strong><small>非公式な運用</small></div>
+  </section>
+  <div class="desk">
+    <section class="panel watch" aria-labelledby="watchLabel"><div class="panel-label"><h2 id="watchLabel"><i class="led"></i> 監視卓</h2><span>MONITOR</span></div>
+      <button id="event" class="event-line"><img id="eventArt" alt=""><span><small>今期の環境</small><strong id="eventName"></strong></span><i aria-hidden="true">↗</i></button>
+      <div id="sensor"><span>最終観測</span><b id="observed"></b></div>
+    </section>
+    <section class="panel inbox" aria-labelledby="alertLabel"><div class="panel-label"><h2 id="alertLabel"><i class="alert-icon">!</i> 警報受信箱</h2><button id="alertList" class="text-btn">全件 <span aria-hidden="true">↗</span></button></div><div id="alerts"></div></section>
+  </div>
+  <section class="panel hand-panel" aria-labelledby="handLabel"><div class="panel-label"><h2 id="handLabel">対策の手札 <small id="handCount"></small></h2><button id="controls" class="text-btn">導入済み <b id="installedCount"></b> <span aria-hidden="true">↗</span></button></div><div id="hand" class="hand"></div></section>
+  <footer class="commands"><div class="command-copy"><small id="decisionType">SHIFT DECISION</small><p id="decision"></p></div><button id="end" class="primary">今期を締める <span aria-hidden="true">→</span></button></footer>
+</section>
+<section id="result" class="result-screen" aria-labelledby="endingTitle" hidden><header class="mast"><span class="wordmark"><i class="brand-mark"></i> 当直室 <small>／ SECURITY OPS</small></span><span class="serial">年次報告書</span></header><div class="report">
+  <div class="eyebrow">AFTER ACTION REPORT <span>/</span> 報告</div><h1 id="endingTitle"></h1><p id="endingReason"></p><dl id="finalStats"></dl>
+  <div class="report-box"><h2>侵入度の推移</h2><div id="chart"></div><p id="lastShift"></p><button id="history" class="text-btn">時系列を読む ↗</button></div>
+  <div class="report-box answers"><h2>警報の答え合わせ</h2><p id="answerCount"></p><button id="review" class="text-btn">全件の表と裏を開く ↗</button></div>
+  <button id="newGame" class="primary">もう一度担当する <span aria-hidden="true">→</span></button>
+</div></section>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle"><div class="dialog-top"><span id="dialogLabel" class="eyebrow">OPERATIONS DESK</span><button id="close" aria-label="閉じる">×</button></div><div class="dialog-inner" id="dialogInner"><h2 id="dialogTitle"></h2><div id="dialogBody"></div></div><div id="dialogActions"></div></dialog>
+<div id="announcer" class="sr" role="status" aria-live="polite"></div>
+<script src="engine/engine.js"></script><script src="engine/feedback.js"></script><script src="cards.js"></script><script src="game.js"></script><script src="ui.js"></script>
+</body></html>
