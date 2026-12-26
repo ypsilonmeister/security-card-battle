@@ -46,3 +46,8 @@ dialog{position:fixed;inset:0;margin:auto;width:min(540px,calc(100% - 22px));max
 
 .handover-body:has(.cb-moment:not([hidden])) #lastEntry{display:none}
 @media(max-width:749px){#momentSlot .cb-moment{padding:2px 5px;gap:5px}#momentSlot .cb-moment__kind{font-size:10px}#momentSlot .cb-moment__title{font-size:12px;line-height:1.15}#momentSlot .cb-moment__detail{font-size:10px;line-height:1.2}}
+
+/* 引継記録の帯は低いので、増減の数値があるときは説明文を省いて数値まで見せる */
+@media(max-width:749px){
+#feedbackSlot .cb-feedback__panel:has(.cb-feedback__changes) .cb-feedback__detail{display:none}
+}
