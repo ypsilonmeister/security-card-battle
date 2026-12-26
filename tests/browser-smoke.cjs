@@ -269,14 +269,36 @@ async function blindGame(browser,url){
   assert.equal(await p.locator('#chart').getAttribute('aria-label'),null,'stale terminal aria-label in a new year');
   await p.close();
 }
+async function testedCombo(browser,url,size){
+  // Natural opening: setup card + paid targeted research, no injected state.
+  const {p,errors}=await setup(browser,url,size,2),m=api.create({seed:2}),met={plays:0};
+  const inHand=id=>m.view().hand.find(c=>c.id===id);
+  await p.locator('#hand button[data-uid="'+inHand('H1').uid+'"]').click();
+  assert.match(await p.locator('#dialogBody').textContent(),/連携条件は未成立/);
+  await p.locator('#cancelCard').click();
+  await clickAction(p,m,['play',inHand('B1').uid],met);
+  await p.locator('#hand button[data-uid="'+inHand('H1').uid+'"]').click();
+  assert.match(await p.locator('#dialogBody').textContent(),/連携条件成立/);
+  await p.locator('#cancelCard').click();
+  await clickAction(p,m,['play',inHand('H1').uid,'N1'],met);
+  await board(p,m.view());await inFrame(p,[...visibleBoard,'.cb-moment__title']);
+  const cue=p.locator('#momentSlot .cb-moment:not([hidden])');
+  assert.equal(await cue.getAttribute('data-kind'),'combo');assert.equal(await cue.getAttribute('data-motion'),'false');
+  assert.match(await cue.innerText(),/同席者が引き取った/);assert.equal(await p.locator('#feedbackSlot .cb-feedback:not([hidden])').count(),0);
+  assert(await cue.evaluate(n=>{const c=n.closest('.handover').getBoundingClientRect(),a=n.getBoundingClientRect(),b=document.querySelector('.commands').getBoundingClientRect();return a.top>=c.top-1&&a.bottom<=c.bottom+1&&c.bottom<=b.top+1&&getComputedStyle(n).pointerEvents==='none';}));
+  await snap(p,'combo-'+size[0]);
+  await p.locator('#end').click();assert.equal(await p.locator('#round').textContent(),'02');
+  assert.deepEqual(errors,[]);await p.close();
+}
 async function main(){
   const {url,server}=await serve(),exe=process.env.CHROMIUM_EXECUTABLE;
   let browser;
   try {
     browser=await chromium.launch({headless:true,...(exe?{executablePath:exe,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote']}: {})});
+    for(const size of viewports)await testedCombo(browser,url,size);
     await keyboard(browser,url); await edr(browser,url);
     const all=[];
-    for(const [idx,seed,policy] of [[0,7,'pass'],[1,1,'inspect'],[2,37,'defend'],[0,37,'equip'],[1,1,'equip']]){
+    for(const [idx,seed,policy] of [[0,7,'pass'],[1,1,'inspect'],[2,37,'defend'],[0,478,'equip'],[1,1,'equip']]){
       all.push(await match(browser,url,viewports[idx],seed,policy,policy+'-'+seed));
     }
     assert(all.some(x=>x.won)&&all.some(x=>!x.won));

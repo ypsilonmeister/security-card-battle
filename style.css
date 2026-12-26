@@ -43,3 +43,6 @@ dialog{position:fixed;inset:0;margin:auto;width:min(540px,calc(100% - 22px));max
 #feedbackSlot:has(.cb-feedback:not([hidden]))+#lastEntry{display:none}
 .alert-line .clue{grid-column:1/-1;font-size:12px;font-weight:400;color:#d6d7c9}
 @media(max-width:749px){.alert-line .clue{font-size:10px;line-height:1.35;margin-top:1px}#lastEntry{font-size:11px}}
+
+.handover-body:has(.cb-moment:not([hidden])) #lastEntry{display:none}
+@media(max-width:749px){#momentSlot .cb-moment{padding:2px 5px;gap:5px}#momentSlot .cb-moment__kind{font-size:10px}#momentSlot .cb-moment__title{font-size:12px;line-height:1.15}#momentSlot .cb-moment__detail{font-size:10px;line-height:1.2}}

@@ -15,8 +15,8 @@ test('自然開始ではseedを明かさず、指定したseedでの二局は読
     assert.deepEqual(a[cmd](...args),b[cmd](...args));
   }assert.fail('non-terminating game');
 });
-test('22種類の手札と7種類の出来事／ルール上のカードidと図版のパスが一意',()=>{
-  const cards=Object.values(defs);assert.equal(cards.filter(d=>!d.id.startsWith('G')).length,22);
+test('28種類の手札と7種類の出来事／ルール上のカードidと図版のパスが一意',()=>{
+  const cards=Object.values(defs);assert.equal(cards.filter(d=>!d.id.startsWith('G')).length,28);
   assert.equal(cards.filter(d=>d.id.startsWith('G')).length,7);
   assert.equal(new Set(cards.map(d=>d.art)).size,cards.length);
   for(const d of cards){assert.ok(d.copies>=1&&d.desc.length>8);assert.equal(d.art,'assets/illustrations/'+d.id+'.svg');}
@@ -90,7 +90,7 @@ test('各期の警告は締めの実結果と一致。全件の答え合わせ�
     z.answers.forEach(a=>{const k=a.clue;if(!combos.has(k))combos.set(k,new Set());combos.get(k).add(a.genuine);});
     assert.ok(!z.contained||z.won&&z.invasion<30&&z.answers.some(a=>a.genuine&&a.responded));
   }for(const x of combos.values())assert.equal(x.size,2);assert.equal(combos.size,4);
-  const both=play(1346,'balanced').v.result;assert.equal(both.ending,'both');assert.ok(both.contained&&both.equipped);endings.add(both.ending);
+  const both=play(1074,'balanced').v.result;assert.equal(both.ending,'both');assert.ok(both.contained&&both.equipped);endings.add(both.ending);
   for(const e of ['year','leak','containment','equipped','both'])assert.ok(endings.has(e),'unused ending '+e);
 });
 test('ゲーム終了後は操作不可。利便性0だけで敗北はしない',()=>{
@@ -143,7 +143,7 @@ test('期末の圧力は事後の全成分と一致、最終期に落ちる症�
   const rates=genuine.map((x,i)=>x/counts[i]);for(let i=1;i<rates.length;i++)assert.ok(rates[i]>rates[i-1],JSON.stringify(rates));
 });
 test('公開情報だけの封じ込め方策で単独達成と設備との両達成に届く',()=>{
-  for(const [seed,ending] of [[1092,'containment'],[1295,'both'],[2009,'containment'],[2259,'both']]){
+  for(const [seed,ending] of [[1012,'containment'],[247,'both'],[1159,'containment'],[978,'both']]){
     const z=play(seed,'contain').v.result;
     assert.equal(z.ending,ending);assert.ok(z.contained&&z.invasion<30);assert.ok(z.answers.some(a=>a.genuine&&a.investigated&&a.responded));
   }

@@ -31,16 +31,22 @@ function action(v,policy) {
   const play=c=>c.requiresAlert?['play',c.uid,u.id]:['play',c.uid];
   let c;
   if(policy==='inspect' && u && v.effort>=v.investigateCost) return ['investigate',u.id];
+  if(u&&v.observed.round!==v.round&&v.effort>=2&&v.budget>0&&byId('H1')&&(c=byId('B1','H2')))return play(c);
+  if(u&&v.observed.round===v.round&&(c=byId('H1')))return play(c);
+  if(v.shift.responded&&(c=byId('H2')))return play(c);
+  if(v.shift.heard&&(c=byId('H6')))return play(c);
+  if(v.event.id==='G7'&&(c=byId('H4')))return play(c);
+  if(v.installed.includes('バックアップ（復旧訓練つき）')&&(c=byId('H3')))return play(c);
   if(v.endWarning && (c=byId('C1','C2','E2','E3'))) return play(c);
-  if((v.convenience<=4 || v.shadow>=2) && (c=byId('E2','E3','E4'))) return play(c);
+  if((v.convenience<=4 || v.shadow>=2) && (c=byId('E2','H5','E3','E4'))) return play(c);
   if(policy==='sso-first' && (c=byId('E1','A1'))) return play(c);
   if(policy==='equip' && (c=byId('A2','C4','A5','A1','E1'))) return play(c);
   if((c=byId('A1','A5','C4'))) return play(c);
   if(v.round>=2 && (c=byId('C1'))) return play(c);
   if(v.round>=7 && v.convenience>=5 && (c=byId('C2'))) return play(c);
-  if(u && (c=byId('B2','B3'))) return play(c);
-  if((v.observed.round==null || v.round-v.observed.round>=2) && (c=byId('B1'))) return play(c);
-  if((c=byId('F2','F3','F1','A3','D3','E2','E3','D1','C3','D2'))) return play(c);
+  if(u && (c=byId('B2','B3','H1'))) return play(c);
+  if((v.observed.round==null || v.round-v.observed.round>=2) && (c=byId('B1','H2'))) return play(c);
+  if((c=byId('F2','F3','F1','A3','D3','E2','E3','D1','C3','D2','H3','H6','H5','H4'))) return play(c);
   if(u && v.effort>=v.investigateCost) return ['investigate',u.id];
   return ['end'];
 }

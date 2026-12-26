@@ -10,6 +10,15 @@ function chooser(v,p){
   const un=v.alerts.filter(a=>!a.investigated),to=un.find(a=>a.clue.startsWith('同じ時間帯'))||un[un.length-1];
   const ready=v.alerts.find(a=>a.result?.genuine&&!a.result.responded);
   const pick=(ids)=>{for(const id of ids){const c=h(id);if(c&&(!c.requiresAlert||to))return ['play',c.uid,...c.requiresAlert?[to.id]:[]];}return null;};
+  if(!['fieldOnly','installOnly','investigateAll'].includes(p)){
+    const line=[
+      ...(p!=='noResearch'&&v.observed.round===v.round?['H1']:[]),
+      ...(p!=='noResearch'&&v.shift.responded?['H2']:[]),
+      ...(v.event.id==='G7'?['H4']:[]),
+      ...(v.installed.includes('バックアップ（復旧訓練つき）')?['H3']:[]),
+      ...(v.convenience<=4?['H5']:[]),...(v.shift.heard?['H6']:[])];
+    const c=pick(line);if(c)return c;
+  }
   if(p==='contain'){
     // Containment is earned, not assumed from a low ending value: keep the
     // office running, investigate promising reports, respond, then reobserve.
@@ -27,7 +36,7 @@ function chooser(v,p){
       ...(didRespond&&!recentCheck?['B3','B1']:[]),
       ...(v.event.id==='G1'?['D3']:[]),
       ...(['G3','G6'].includes(v.event.id)?['A3']:[]),
-      'B2','B3','F3','F2','E2','E3','F1','A5','C3',...(didRespond?['B1']:[])];
+      'B2','B3','H1','H2','H5','H3','F3','F2','E2','E3','F1','A5','C3',...(didRespond?['B1']:[])];
     const c=pick(list);if(c)return c;
     if(to&&v.effort>=v.investigateCost)return ['investigate',to.id];
     return null;
@@ -36,7 +45,7 @@ function chooser(v,p){
     if(to&&v.effort>=v.investigateCost)return ['investigate',to.id];
     if(ready&&v.effort)return ['respond',ready.id];return null;
   }
-  if(p==='fieldOnly')return pick(['E2','E3','E1','E4','F3','F2','F1']);
+  if(p==='fieldOnly')return pick(['E2','E3','E1','E4','H4','H5','H6','F3','F2','F1']);
   if(p==='installOnly')return pick(['A1','A5','A4','A2','C4','E1','D1','A3','D3']);
   if(ready&&v.effort&&p!=='noResearch')return ['respond',ready.id];
   if(v.endWarning){
@@ -49,8 +58,8 @@ function chooser(v,p){
   const actions=[
     ...(v.event.id==='G2'?['A5','A4']:[]),...(v.event.id==='G1'?['D3']:[]),
     ...(['G3','G6'].includes(v.event.id)?['A3']:[]),'A1','A2','C4','A5',
-    ...(p!=='noResearch'?['B3','B2']:[]),...(v.round>=2?['C1']:[]),'F3','F2','E2','F1',
-    ...(v.convenience<7?['E3','E4']:[]),'C3','D2',...(p!=='noResearch'?['B1']:[]),'D1'];
+    ...(p!=='noResearch'?['B3','B2','H1']:[]),...(v.round>=2?['C1']:[]),'F3','F2','E2','F1',
+    ...(v.convenience<7?['E3','E4']:[]),'C3','D2',...(p!=='noResearch'?['B1']:[]),'D1',...(p!=='noResearch'?['H2']:[]),'H3','H5','H6','H4'];
   const played=pick(actions);if(played)return played;
   if(p!=='noResearch'&&to&&v.effort>=v.investigateCost&&(v.round>=3||to.clue.startsWith('同じ時間帯')))return ['investigate',to.id];
   return null;
