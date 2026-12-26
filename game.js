@@ -119,6 +119,7 @@
       if(k===7&&active(g,'E1')){add(g,'convenience',-2);say(g,'認証窓口に行列。利便性−2。');}
       say(g,'朝の引継ぎ：《'+defs[e.id].name+'》。');
       newAlert(g);if(active(g,'A2'))newAlert(g);
+      say(g,active(g,'A2')?'通常の受付1件と、EDRによる追加照会1件を受信した。':'通常の受付で警報を1件受信した。');
     }
     function project(g){
       const k=r(g,'event'),old=r(g,'invasion'),conv=r(g,'convenience');
@@ -142,7 +143,8 @@
     function settle(g){
       const x=project(g),before=r(g,'shadow');
       put(g,'shadow',x.shadow);
-      if(x.shadow>before){say(g,'私物利用が増えた：シャドーIT '+before+'→'+x.shadow+'。');
+      if(x.shadow>before){const causes=[r(g,'convenience')<=4?'現場の利便性低下':'',hasHand(g,'F3')?'《私物PCで仕事》の持ち越し':''].filter(Boolean);
+        say(g,causes.join('・')+'のため、シャドーIT '+before+'→'+x.shadow+'。');
         if(!hasHand(g,'F3')&&x.shadow>before&&r(g,'convenience')<=4)g.giveCard(g.currentPlayer().id,'F3','deck');}
       put(g,'invasion',x.predicted);
       receipt(g,kinds[r(g,'event')]+'／現場の締め',{from:x.old,eventLoad:x.eventLoad,shadowLoad:x.shadowLoad,deskLoad:x.deskLoad,caseLoad:x.caseLoad,guard:x.guard});
@@ -157,11 +159,13 @@
       else{
         // One oldest ordinary ticket rotates even if the player could not pay
         // for anything. Accident cards instead require an explicit resolution.
-        take(g,'hand','discard',c=>!c.defId.startsWith('F'));
+        const outgoing=hand(g).find(c=>!c.defId.startsWith('F'));
+        if(take(g,'hand','discard',c=>!c.defId.startsWith('F')))say(g,'引継ぎで古い通常札《'+defs[outgoing.defId].name+'》を手放した。');
         g.drawCards(p,Math.min(5-hand(g).length,p.zones.deck.length));
       }
       for(const k of ['guard','aftercare'])put(g,k,0);
-      put(g,'effort',3);
+      const priorEffort=r(g,'effort');put(g,'effort',3);
+      if(t>1 && priorEffort!==3)say(g,'新しい勤務の工数：'+priorEffort+'→3。');
       if([1,4,7,10].includes(t)){add(g,'budget',3);say(g,'四半期の予算＋3。');}
     }
     const res={invasion:[0,100],effort:[0,3],budget:[0,99],convenience:[0,10,7],shadow:[0,6],
@@ -241,7 +245,7 @@
           return {uid:x.uid,id:d.id,name:d.name,category:d.category,art:d.art,desc:d.desc,cost:costs,effortCost:costs.effort,
             budgetCost:costs.budget,ok:!why,reason:why,requiresAlert:!!d.requiresAlert};}),
         event:{id,name:d.name,desc:d.desc,art:d.art},endWarning:warn?'重大警告：このまま締めると情報漏洩が発覚します。':null,
-        canEmergency:warn&&!r(g,'guarded'),over,result:result(),log:journal.map(x=>({...x}))};
+        emergencyUsed:!!r(g,'guarded'),canEmergency:warn&&!r(g,'guarded'),over,result:result(),log:journal.map(x=>({...x}))};
     }
     return Object.freeze({view,play,investigate,respond,end,emergency});
   }

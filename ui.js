@@ -10,7 +10,10 @@
   const ntext = (id, text) => { $(id).textContent = String(text); };
   let game, v, first = true, returnFocus, focusKey, motion = true;
   try { motion = localStorage.getItem('secops-motion') !== 'off'; } catch (_) {}
-  const feedback = window.CardBattleFeedback?.create({motion:()=>motion});
+  const readout=window.CardBattleReadout;
+  const feedback = window.CardBattleFeedback?.create({motion:()=>motion,host:$('feedbackSlot')});
+  // The static catalogue is public. Warming known art never inspects a deck or alert.
+  readout.preload(Object.values(window.SecurityCards.defs).map(c=>c.art));
   const dim = [['convenience','利便性'],['effort','工数'],['budget','予算'],['shadow','シャドーIT']];
   function screen(id) { for (const s of ['intro','board','result']) $(s).hidden = s !== id; }
   const logText = x => typeof x === 'string' ? x : String(x?.text || '');
@@ -30,7 +33,7 @@
     if (returnFocus?.isConnected && returnFocus.getClientRects().length) returnFocus.focus({preventScroll:true});
     else if (v && !v.over) {
       const pick = focusKey && Array.from($('board').querySelectorAll('button')).find(b=>b.dataset[focusKey[0]]===focusKey[1]);
-      (pick || $('end')).focus({preventScroll:true});
+      (pick || (focusKey?.[0]==='alert'?$('alertList'):$('end'))).focus({preventScroll:true});
     } else if (v?.over) $('newGame').focus({preventScroll:true});
   });
   d.addEventListener('click',e => { if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();} });
@@ -38,6 +41,7 @@
   const para = (s,c='body-copy') => el('p',c,s);
   function notice(s,kind='hint'){ if(s) body.append(para(s,kind)); }
   function pills(...s){const dv=el('div','keyvals'); append(dv,...s.map(t=>el('span','',t)));body.append(dv);}
+  const insertReadout=data=>{const host=el('div');body.append(host);readout.render(host,data);};
   const publicChanges=(before,after)=>dim.filter(([k])=>Number.isFinite(before[k])&&Number.isFinite(after[k])&&after[k]!==before[k]).map(([key,label])=>({label,before:before[key],after:after[key]}));
   function act(fn,title,{after,tone='neutral',major=false,detail=''}={}) {
     const before=v, res=fn();
@@ -62,7 +66,7 @@
     for(const c of arr){const b=button('', '',()=>cardDetail(c.uid),'card'+(c.ok?'':' unavailable'));b.dataset.uid=String(c.uid);
       b.setAttribute('aria-label',c.name+'、'+costText(c)+'、'+(c.ok?'発動可能':'発動不可：'+(c.reason||'条件不足'))+'。詳細を開く');
       const frame=el('span','frame'); append(frame,img(c.art),el('span','id',c.id+' / '+c.category)); if(!c.ok) frame.append(el('span','lock','使用不可'));
-      append(b,frame,el('span','name',c.name),el('span','cost',costText(c)));$('hand').append(b);
+      append(b,frame,el('span','name cb-card-title',c.name),el('span','cost',costText(c)));$('hand').append(b);
     }
     if(!arr.length)$('hand').append(el('p','empty','今期の手札はありません。'));
     if(arr.length===5){
@@ -73,25 +77,39 @@
   function alertState(a){if(!a.investigated||!a.result)return '未調査';if(!a.result.genuine)return '誤報';return a.result.responded?'封じ込め済み':'要対処';}
   function alertEntry(a,compact=false) {
     const b=button('','',()=>alertDetail(a.id),compact?'alert-line':'record');b.dataset.alert=String(a.id);
-    append(b,el('small','',('第'+a.round+'期　')+alertState(a)),el('strong','',a.title),el('span','',a.clue));return b;
+    const cost=!a.investigated?'調査 工数'+v.investigateCost:a.result?.genuine&&!a.result.responded?'封じ込め 工数1':'対応不要';
+    b.classList.toggle('needs-response',alertState(a)==='要対処');
+    append(b,el('small','','第'+a.round+'期 '+a.id+' ／ '+alertState(a)),el('strong','',a.title),el('span','',compact?cost:a.clue+'　'+cost));
+    if(compact)b.append(el('em','clue',a.clue));return b;
   }
   function render(){
     if(v.over){renderReport();return;}screen('board');
-    ntext('round',String(v.round).padStart(2,'0')); ntext('remaining','残り'+v.roundsLeft+'期'); $('round').parentElement.setAttribute('aria-label','第'+v.round+'期、年度末まで'+v.roundsLeft+'期');
+    ntext('lastEntry',logText(v.log.at(-1))||'当直を開始しました。');
+    ntext('round',String(v.round).padStart(2,'0')); ntext('operation',String(v.round).padStart(2,'0')); ntext('remaining','残り'+v.roundsLeft+'期'); $('round').parentElement.setAttribute('aria-label','第'+v.round+'期、年度末まで'+v.roundsLeft+'期');
     $('ticks').replaceChildren(...Array.from({length:12},(_,i)=>el('i',i<v.round?'on':'')));
     for(const [id] of dim)ntext(id,v[id]);
     ntext('eventName',v.event?.name||'環境札なし');
     if(v.event?.id){$('eventArt').src=v.event.art||('assets/illustrations/'+v.event.id+'.svg');}
     ntext('observed',v.observed?.band?('第'+v.observed.round+'期・'+v.observed.band):'未観測');
     const all=v.alerts || [], pending=all.filter(a=>!a.investigated);
-    const box=$('alerts');box.replaceChildren(el('div','summary-note','未調査 '+pending.length+' 件'));
-    // Newly arriving signals lead; investigated signals remain available in the complete inbox.
-    const front=pending[pending.length-1]||all[all.length-1];
-    box.append(front?alertEntry(front,true):el('p','empty','受信した警報はありません'));
+    const confirmed=all.filter(a=>a.investigated&&a.result?.genuine&&!a.result.responded);
+    const order=[...confirmed,...pending.slice().reverse()];
+    ntext('queueSummary','未調査 '+pending.length+'件　要対処 '+confirmed.length+'件');
+    const box=$('alerts'),scroll=box.scrollTop;box.replaceChildren(...order.map(a=>alertEntry(a,true)));
+    if(!order.length)box.append(el('p','empty','未解決の警報はありません。'));
+    box.scrollTop=scroll;
+    ntext('reserve',v.emergencyUsed?'緊急停止枠：使用済み':'緊急停止枠：残り1回');
+    $('reserve').setAttribute('aria-label',$('reserve').textContent+'。使える条件を確認');
     ntext('installedCount',(v.installed||[]).length);renderHand();
     const cmd=$('end').parentElement;cmd.classList.toggle('warning',!!v.endWarning);
     ntext('decisionType',v.endWarning?'要判断 ／ 終期警告':'SHIFT DECISION');
-    ntext('decision',v.endWarning|| (pending.length?'工数を使って警報を確かめる？':'手札で対策を整えるか、次の期へ。'));
+    const alternate=v.hand.some(c=>c.requiresAlert&&c.ok);
+    const guide=confirmed.length&&v.effort>=1?'要対処の警報を開くと、工数1で封じ込められます。':
+      pending.length&&v.effort>=v.investigateCost?'未調査の警報あり。読むのは無料、調査は工数'+v.investigateCost+'。':
+      pending.length&&alternate?'通常調査の工数は不足。手札の調査札は使えます。':
+      !v.effort?'残工数0。記録を確認して、今期を締めましょう。':
+      pending.length?'通常調査には工数'+v.investigateCost+'必要。手札を使うか次の期へ。':'手札で対策を整えるか、次の期へ。';
+    ntext('decision',v.endWarning||guide);
     $('end').classList.toggle('warning-btn',!!v.endWarning);
   }
   function showHelp(){
@@ -108,27 +126,36 @@
   }
   function restartConfirm(){open('CONSOLE / 再開','今の年度を終了しますか？');body.append(para('現在の手札と当直記録は引き継がれません。新しい配牌で第1期から始まります。'));append(actions,button('cancelRestart','戻る',close),button('confirmRestart','新しい年度を始める',start,'primary'));}
   function eventDetail(){open('ENVIRONMENT / 今期の環境',v.event?.name||'環境札なし');if(v.event?.id){const p=el('div','card-hero');p.append(img(v.event.art||'assets/illustrations/'+v.event.id+'.svg'));body.append(p);}body.append(para(v.event?.desc||'今期に追加の環境情報はありません。'));actions.append(button('eventClose','確認した',close,'primary'));}
-  function controls(){open('CONTROLS / 継続対策','導入済みの対策');const set=v.installed||[];if(!set.length)body.append(para('継続中の対策はありません。手札から導入するとここに残ります。'));else{const ul=el('ul');set.forEach(a=>ul.append(el('li','',a)));body.append(ul);}actions.append(button('controlClose','戻る',close));}
+  function reserveInfo(){
+    open('ANNUAL RESERVE / 年度の備え','緊急停止枠');
+    insertReadout({effects:[{label:v.emergencyUsed?'今年度は使用済み':'今年度は残り1回',tone:v.emergencyUsed?'neutral':'warning'}], notes:['このまま締めると漏洩が確定する時だけ、締めの確認画面から選べます。工数・予算は不要、利便性は3低下。今期をしのぐ措置で、翌期までは守りません。']});
+    if(v.canEmergency)actions.append(button('openWarning','締めの確認へ',endTurn,'primary warning-btn'));
+    actions.append(button('reserveClose','卓に戻る',close));
+  }
+  function controls(){open('CONTROLS / 継続対策','導入済みの対策');const set=v.installed||[];if(!set.length)body.append(para('継続中の対策はありません。手札から導入するとここに残ります。'));else{insertReadout({effects:set.map(name=>({label:name,detail:Object.values(window.SecurityCards.defs).find(d=>d.name===name)?.desc||'',tone:'good'}))});}actions.append(button('controlClose','戻る',close));}
   function log(){open('OPERATIONS LOG / 引継ぎ','当直記録');const logs=v.log||[];if(!logs.length)body.append(para('まだ記録はありません。'));[...logs].reverse().forEach(a=>{const r=el('div','record');append(r,el('small','','第'+a.round+'期'),el('span','',logText(a)));body.append(r);});}
-  function allAlerts(){open('INBOX / 受信履歴','警報受信箱');body.append(para('件名と手掛かりを照合して、今期の工数を使うか決めよう。'));if(!v.alerts.length)body.append(para('受信した警報はありません。'));[...v.alerts].reverse().forEach(a=>body.append(alertEntry(a)));}
+  function allAlerts(){open('INBOX / 受信履歴','警報受信箱');body.append(para('件名と手掛かりを照合して、今期の工数を使うか決めよう。'));if(!v.alerts.length)body.append(para('受信した警報はありません。'));[...v.alerts].reverse().forEach(a=>body.append(alertEntry(a)));actions.append(button('inboxClose','卓に戻る',close));}
   function alertDetail(id){
     const a=v.alerts.find(x=>x.id===id);if(!a){allAlerts();return;}
     open('INBOX / 警報票',a.title);pills('第'+a.round+'期',alertState(a));append(body,el('h3','','表 ／ 通知の手掛かり'),para(a.clue));
     if(a.investigated && a.result){
       append(body,el('h3','','裏 ／ 調査結果'),para((a.result.genuine?'本物。':'誤報。')+a.result.cause));
       if(a.result.genuine&&!a.result.responded){
-        notice('封じ込めには今期の工数を1使います。');const b=button('respond','封じ込める（工数1）',()=>act(()=>game.respond(id),'封じ込め完了',{after:()=>alertDetail(id),tone:'good',major:true}),'primary');b.disabled=!a.respondOk;actions.append(b);if(b.disabled)notice('工数が不足しています。','notice');
+        notice('この警報を完了にする操作です（工数1）。手札の「隔離」は全体の被害を抑えますが、個別の警報は完了になりません。');const b=button('respond','封じ込める（工数1）',()=>act(()=>game.respond(id),'封じ込め完了',{after:()=>alertDetail(id),tone:'good',major:true}),'primary');b.disabled=!a.respondOk;actions.append(b);if(b.disabled)notice('工数が不足しています。','notice');
       }else notice(a.result.responded?'この警報には対処済みです。':'この警報に封じ込めは不要です。');
     }else{
       notice('裏面は未確認。調査で工数'+v.investigateCost+'を使います。通知を読むだけなら無料です。');
       const b=button('investigate','調査する（工数'+v.investigateCost+'）',()=>act(()=>game.investigate(id),'調査が完了しました',{after:()=>alertDetail(id),detail:vv=>alertState(vv.alerts.find(x=>x.id===id))}),'primary');b.disabled=!a.investigateOk;actions.append(b);if(b.disabled)notice('今期の工数が足りません。調査札の費用も確認できます。','notice');
     }
-    actions.append(button('backToInbox','受信箱へ',allAlerts));
+    append(actions,button('backToInbox','全履歴を見る',allAlerts),button('ticketClose','卓に戻る',close));
   }
   function cardDetail(uid){
     const c=v.hand.find(x=>x.uid===uid);if(!c)return;
     open('RESPONSE CARD / '+c.id,c.name);const hero=el('div','card-hero');hero.append(img(c.art));body.append(hero);pills(c.category,'工数 '+c.effortCost,'予算 '+c.budgetCost);
-    body.append(para(c.desc));if(!c.ok)notice(c.reason||'この状況では発動できません。','notice');
+    body.append(para(c.desc));if(c.ok){
+      const changes=[{label:'工数',before:v.effort,after:v.effort-c.effortCost},{label:'予算',before:v.budget,after:v.budget-c.budgetCost}];
+      insertReadout({changes,notes:changes.some(x=>x.before!==x.after)?['支払い直後の見込み（札の効果を除く）']:[]});
+    }if(c.id==='C1')notice('隔離は全体の被害を抑える札です。調査済みの本物の警報を完了にするには、その警報票で「封じ込める」を選びます。');if(!c.ok)notice(c.reason||'この状況では発動できません。','notice');
     let select;
     if(c.requiresAlert){const label=el('label','select-label','調査する警報');label.htmlFor='target';select=el('select');select.id='target';const prompt=el('option','','対象を選んでください');prompt.value='';select.append(prompt);
       for(const a of v.alerts.filter(a=>!a.investigated)){const o=el('option','','第'+a.round+'期：'+a.title);o.value=String(a.id);select.append(o);} append(body,label,select);}
@@ -164,5 +191,5 @@
   }
   function history(){open('DEBRIEF / 監査記録','侵入度の時系列');for(const h of v.result.history||[]){const r=el('div','record');append(r,el('small','','第'+h.round+'期　侵入度 '+h.value),el('span','',h.label),Number.isFinite(h.from)&&el('span','',tally(h)));body.append(r);}}
   $('start').onclick=start;$('newGame').onclick=()=>{document.title='情報セキュリティカードバトル｜情シス当直室';start();};
-  $('introHelp').onclick=showHelp;$('help').onclick=showHelp;$('settings').onclick=settings;$('event').onclick=eventDetail;$('alertList').onclick=allAlerts;$('controls').onclick=controls;$('log').onclick=log;$('end').onclick=endTurn;$('review').onclick=review;$('history').onclick=history;
+  $('introHelp').onclick=showHelp;$('help').onclick=showHelp;$('settings').onclick=settings;$('event').onclick=eventDetail;$('alertList').onclick=allAlerts;$('controls').onclick=controls;$('reserve').onclick=reserveInfo;$('log').onclick=log;$('end').onclick=endTurn;$('review').onclick=review;$('history').onclick=history;
 })();
