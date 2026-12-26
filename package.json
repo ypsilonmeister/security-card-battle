@@ -1,0 +1,14 @@
+{
+  "name": "security-card-battle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "情報セキュリティカードバトル｜年度末まで守る架空のソロゲーム",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:engine": "node engine/verify.js && node --test engine/tests/feedback.test.cjs",
+    "test:browser": "node tests/browser-smoke.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.0"
+  }
+}
