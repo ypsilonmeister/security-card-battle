@@ -14,6 +14,8 @@
   const feedback = window.CardBattleFeedback?.create({motion:()=>motion,host:$('feedbackSlot')});
   // The static catalogue is public. Warming known art never inspects a deck or alert.
   readout.preload(Object.values(window.SecurityCards.defs).map(c=>c.art));
+  let moments;
+  function freshMoments(){moments?.destroy();moments=window.CardBattleMoment.create({host:$('momentSlot'),motion:()=>motion});}
   const dim = [['convenience','利便性'],['effort','工数'],['budget','予算'],['shadow','シャドーIT']];
   function screen(id) { for (const s of ['intro','board','result']) $(s).hidden = s !== id; }
   const logText = x => typeof x === 'string' ? x : String(x?.text || '');
@@ -47,13 +49,17 @@
     const before=v, res=fn();
     if(!res?.ok){v=game.view();const msg=res?.reason||'操作できません。'; if(d.open)notice(msg,'notice'); else feedback?.show({title:'操作できません',detail:msg,tone:'warning'});announce(msg);return;}
     v=game.view(); render();
-    if(v.over){ close(); feedback?.clear(); announce(v.result.title); $('newGame').focus({preventScroll:true});return; }
+    if(v.over){ close(); moments.clear(); feedback?.clear(); announce(v.result.title); $('newGame').focus({preventScroll:true});return; }
     if(after)after();else close();
     // Only explicit public resource fields can enter common effects.
+    const earned=v.log.slice(before.log.length).findLast(x=>x.kind);
+    const rescue=before.endWarning&&!v.endWarning&&before.round===v.round;
+    if(earned||rescue){feedback?.clear();moments.show(rescue?{kind:'comeback',title:'今期、持ちこたえた',detail:(earned?earned.title+'。':'')+'締めの重大警告が消えた。'}:earned);return;}
+    moments.clear();
     feedback?.show({title,detail:typeof detail==='function'?detail(v):detail,tone,major,changes:publicChanges(before,v)});
   }
   function start() {
-    close(); feedback?.clear(); announce('');
+    close(); feedback?.clear(); freshMoments(); announce('');
     $('dialogBody').replaceChildren(); $('dialogActions').replaceChildren(); for (const id of ['endingTitle','endingReason','finalStats','chart','answerCount','lastShift']) $(id).replaceChildren(); $('chart').removeAttribute('role'); $('chart').removeAttribute('aria-label');ntext('dialogTitle','');ntext('dialogLabel','OPERATIONS DESK');
     let seed;
     if(first){const raw=new URLSearchParams(location.search).get('seed'); if(raw!==null && /^\d+$/.test(raw))seed=Number(raw)>>>0;}
@@ -115,14 +121,14 @@
   function showHelp(){
     open('FIELD GUIDE / 当直手帳','遊び方');
     body.append(para('目標は、情報漏洩を起こさず全12期の当直を終えること。警報が出たことと、実際に何かが起きたことは別です。'));
-    const steps=[['1　通知の表を読む','警報の件名と手掛かりは無料で読めます。調査すると裏の事情が分かります。本物なら追加の工数で封じ込められます。'],['2　その場の対処か、仕組みを変えるか','手札をタップすると効果・費用・使用条件を確認できます。今期の工数と、一年共通の予算は別の資源です。予算の定期補充は四半期の頭だけです。導入済みの対策は卓に残ります。'],['3　年度末まで現場を回す','利便性を削りすぎると非公式な運用（シャドーIT）が広がります。「最終観測」は過去に確認した帯域で、いまの侵入度ではありません。'],['4　期を締める','次の期に進む前に、このままで漏洩が確定する場合は警告が出ます。年度に一度の緊急停止は、残工数に関係なく使えます。']];
+    const steps=[['1　通知の表を読む','警報の件名と手掛かりは無料で読めます。調査すると裏の事情が分かります。本物なら追加の工数で封じ込められます。'],['2　その場の対処か、仕組みを変えるか','手札をタップすると効果・費用・使用条件を確認できます。今期の工数と、一年共通の予算は別の資源です。予算の定期補充は四半期の頭だけです。導入済みの対策は卓に残ります。'],['3　年度末まで現場を回す','利便性を削りすぎると非公式な運用（シャドーIT）が広がります。「最終観測」は過去に確認した帯域で、いまの侵入度ではありません。'],['連携札の使いどころ','手札の連携札を開くと、組み合わせが今成立するかを確認できます。例えば先に全社記録を観測してから《同席レビュー》を使うと、工数1が戻ります。'],['4　期を締める','次の期に進む前に、このままで漏洩が確定する場合は警告が出ます。年度に一度の緊急停止は、残工数に関係なく使えます。']];
     for(const [h,p] of steps)append(body,el('h3','',h),para(p));
     notice('これは架空の会社の運用を題材にしたカードゲームです。実際のインシデント対応手順ではありません。');
     actions.append(button('helpClose','卓に戻る',close,'primary'));
   }
   function settings(){
     open('CONSOLE / 操作設定','当直卓の設定');notice('端末で「動きを減らす」を選んでいる場合、ここでオンにしても演出は動きません。');
-    append(actions,button('motion','演出の動き：'+(motion?'オン':'オフ'),()=>{motion=!motion;try{localStorage.setItem('secops-motion',motion?'on':'off')}catch(_){}feedback?.clear();settings();}),button('restart','最初から遊ぶ',restartConfirm));
+    append(actions,button('motion','演出の動き：'+(motion?'オン':'オフ'),()=>{motion=!motion;try{localStorage.setItem('secops-motion',motion?'on':'off')}catch(_){}feedback?.clear();freshMoments();settings();}),button('restart','最初から遊ぶ',restartConfirm));
   }
   function restartConfirm(){open('CONSOLE / 再開','今の年度を終了しますか？');body.append(para('現在の手札と当直記録は引き継がれません。新しい配牌で第1期から始まります。'));append(actions,button('cancelRestart','戻る',close),button('confirmRestart','新しい年度を始める',start,'primary'));}
   function eventDetail(){open('ENVIRONMENT / 今期の環境',v.event?.name||'環境札なし');if(v.event?.id){const p=el('div','card-hero');p.append(img(v.event.art||'assets/illustrations/'+v.event.id+'.svg'));body.append(p);}body.append(para(v.event?.desc||'今期に追加の環境情報はありません。'));actions.append(button('eventClose','確認した',close,'primary'));}
@@ -152,7 +158,12 @@
   function cardDetail(uid){
     const c=v.hand.find(x=>x.uid===uid);if(!c)return;
     open('RESPONSE CARD / '+c.id,c.name);const hero=el('div','card-hero');hero.append(img(c.art));body.append(hero);pills(c.category,'工数 '+c.effortCost,'予算 '+c.budgetCost);
-    body.append(para(c.desc));if(c.ok){
+    body.append(para(c.desc));const conditions={
+      H1:[v.observed.round===v.round,'今期に全社記録を観測'],H2:[v.shift.responded,'今期に本物の警報を封じ込め'],
+      H3:[v.installed.includes(window.SecurityCards.defs.A5.name),'バックアップ導入済み'],H4:[v.event.id==='G7','今期は認証障害'],
+      H5:[v.convenience<=4,'使用前の利便性が4以下'],H6:[v.shift.heard,'今期に現場ヒアリング']};
+    if(conditions[c.id]){const [met,why]=conditions[c.id];insertReadout({effects:[{label:met?'連携条件成立':'連携条件は未成立',detail:why,tone:met?'good':'neutral'}]});}
+    if(c.ok){
       const changes=[{label:'工数',before:v.effort,after:v.effort-c.effortCost},{label:'予算',before:v.budget,after:v.budget-c.budgetCost}];
       insertReadout({changes,notes:changes.some(x=>x.before!==x.after)?['支払い直後の見込み（札の効果を除く）']:[]});
     }if(c.id==='C1')notice('隔離は全体の被害を抑える札です。調査済みの本物の警報を完了にするには、その警報票で「封じ込める」を選びます。');if(!c.ok)notice(c.reason||'この状況では発動できません。','notice');

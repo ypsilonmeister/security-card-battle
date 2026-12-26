@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#091a22"><meta name="description" content="怪しい通知が一件。このために現場を止める？ 予算と情シス工数で一年を守る、ソロ用の情報セキュリティカードバトル。">
 <title>情報セキュリティカードバトル｜情シス当直室</title>
 <link rel="icon" href="assets/illustrations/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="engine/feedback.css"><link rel="stylesheet" href="engine/readout.css"><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="engine/feedback.css"><link rel="stylesheet" href="engine/readout.css"><link rel="stylesheet" href="engine/moment.css"><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="shell">
@@ -42,7 +42,7 @@
     <section class="panel inbox" aria-labelledby="alertLabel"><div class="panel-label"><h2 id="alertLabel"><i class="alert-icon">!</i> 警報受信箱</h2><button id="alertList" class="text-btn">全履歴 <span aria-hidden="true">↗</span></button></div><p id="queueSummary" class="summary-note"></p><div id="alerts" role="group" aria-label="未解決の警報"></div></section>
   </div>
   <section class="panel hand-panel" aria-labelledby="handLabel"><div class="panel-label"><h2 id="handLabel">対策の手札 <small id="handCount"></small></h2><button id="controls" class="text-btn">導入済み <b id="installedCount"></b> <span aria-hidden="true">↗</span></button></div><div id="hand" class="hand"></div></section>
-  <aside class="handover" aria-label="直前の判断"><span class="serial">引継記録</span><div class="handover-body"><div id="feedbackSlot"></div><p id="lastEntry"></p></div></aside><footer class="commands"><div class="command-copy"><small id="decisionType">SHIFT DECISION</small><p id="decision"></p></div><button id="end" class="primary">今期を締める <span aria-hidden="true">→</span></button></footer>
+  <aside class="handover" aria-label="直前の判断"><span class="serial">引継記録</span><div class="handover-body"><div id="momentSlot"></div><div id="feedbackSlot"></div><p id="lastEntry"></p></div></aside><footer class="commands"><div class="command-copy"><small id="decisionType">SHIFT DECISION</small><p id="decision"></p></div><button id="end" class="primary">今期を締める <span aria-hidden="true">→</span></button></footer>
 </section>
 <section id="result" class="result-screen" aria-labelledby="endingTitle" hidden><header class="mast"><span class="wordmark"><i class="brand-mark"></i> 当直室 <small>／ SECURITY OPS</small></span><span class="serial">年次報告書</span></header><div class="report">
   <div class="eyebrow">AFTER ACTION REPORT <span>/</span> 報告</div><h1 id="endingTitle"></h1><p id="endingReason"></p><dl id="finalStats"></dl>
@@ -53,5 +53,5 @@
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle"><div class="dialog-top"><span id="dialogLabel" class="eyebrow">OPERATIONS DESK</span><button id="close" aria-label="閉じる">×</button></div><div class="dialog-inner" id="dialogInner"><h2 id="dialogTitle"></h2><div id="dialogBody"></div></div><div id="dialogActions"></div></dialog>
 <div id="announcer" class="sr" role="status" aria-live="polite"></div>
-<script src="engine/engine.js"></script><script src="engine/feedback.js"></script><script src="engine/readout.js"></script><script src="cards.js"></script><script src="game.js"></script><script src="ui.js"></script>
+<script src="engine/engine.js"></script><script src="engine/feedback.js"></script><script src="engine/readout.js"></script><script src="engine/moment.js"></script><script src="cards.js"></script><script src="game.js"></script><script src="ui.js"></script>
 </body></html>

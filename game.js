@@ -21,6 +21,7 @@
     const seed=explicit?(Number(options.seed)>>>0):((Date.now()^Math.floor(Math.random()*0x100000000))>>>0);
     const journal=[], trace=[];
     const say=(g,text)=>journal.push({round:g.state.turn,text});
+    const moment=(g,kind,title,detail)=>journal.push({round:g.state.turn,text:title+'：'+detail,kind,title,detail});
     const receipt=(g,label,extra={})=>trace.push({round:g.state.turn,value:r(g,'invasion'),label,...extra});
     const r=(g,k)=>g.getResource(g.currentPlayer(),k);
     const put=(g,k,n)=>g.setResource(g.currentPlayer(),k,n);
@@ -104,9 +105,28 @@
       case 'D2':put(g,'posted',1);break;
       case 'D3':put(g,'trainedUntil',g.state.turn+(r(g,'posted')?3:2));if(!r(g,'posted'))add(g,'convenience',-1);put(g,'posted',0);break;
       case 'E1':add(g,'convenience',3);break;
-      case 'E2':add(g,'convenience',1);add(g,'shadow',-2);break;
+      case 'E2':put(g,'heard',1);add(g,'convenience',1);add(g,'shadow',-2);break;
       case 'E3':add(g,'convenience',3);add(g,'shadow',-1);break;
       case 'E4':add(g,'convenience',2);if(take(g,'hand','discard',c=>c.defId==='F3'))say(g,'私物PCを予備機と交換した。');add(g,'shadow',-1);break;
+      case 'H1':
+        openAlert(g,idx(g,opts.alertId));
+        if(r(g,'observedRound')===g.state.turn){add(g,'effort',1);moment(g,'combo','同席者が引き取った','今期の観測記録を共有。調査に払った工数1が戻った。');} break;
+      case 'H2':{
+        observe(g);const before=r(g,'convenience');
+        if(r(g,'respondedThisShift')){add(g,'convenience',2);if(r(g,'convenience')>before)moment(g,'combo','一件落着の報告会','今期の封じ込めを現場に説明。利便性 '+before+'→'+r(g,'convenience')+'。');} break;}
+      case 'H3':{
+        const drilled=active(g,'A5');mitigate(g,drilled?16:8,d.name);
+        if(drilled){add(g,'convenience',1);moment(g,'power','帳票、復元できました','バックアップの訓練が通し稽古につながり、復旧の効き目が倍になった。');}break;}
+      case 'H4':{
+        const outage=r(g,'event')===7;add(g,'convenience',outage?3:1);
+        if(outage){mitigate(g,7,d.name);moment(g,'combo','紙の窓口、開きます','認証障害の日に別の受付を確保。窓口の混乱を抑えた。');}break;}
+      case 'H5':{
+        const before=r(g,'convenience');mitigate(g,6,d.name);
+        if(before<=4){add(g,'convenience',2);add(g,'shadow',-1);moment(g,'combo','応援、到着','現場に二人戻った。利便性 '+before+'→'+r(g,'convenience')+'。');}break;}
+      case 'H6':
+        add(g,'convenience',1);
+        if(take(g,'hand','discard',c=>c.defId==='F1'||c.defId==='F3'))say(g,'手札の備品を一件回収した。');
+        if(r(g,'heard')){add(g,'budget',1);add(g,'shadow',-1);moment(g,'combo','返却場所はここです','ヒアリングで置き場所が決まり、返却分の予算1が戻った。');}break;
       case 'F1':case 'F2':break;
       case 'F3':add(g,'shadow',-1);break;
       default:throw Error('unknown '+id);
@@ -163,7 +183,7 @@
         if(take(g,'hand','discard',c=>!c.defId.startsWith('F')))say(g,'引継ぎで古い通常札《'+defs[outgoing.defId].name+'》を手放した。');
         g.drawCards(p,Math.min(5-hand(g).length,p.zones.deck.length));
       }
-      for(const k of ['guard','aftercare'])put(g,k,0);
+      for(const k of ['guard','aftercare','respondedThisShift','heard'])put(g,k,0);
       const priorEffort=r(g,'effort');put(g,'effort',3);
       if(t>1 && priorEffort!==3)say(g,'新しい勤務の工数：'+priorEffort+'→3。');
       if([1,4,7,10].includes(t)){add(g,'budget',3);say(g,'四半期の予算＋3。');}
@@ -171,13 +191,15 @@
     const res={invasion:[0,100],effort:[0,3],budget:[0,99],convenience:[0,10,7],shadow:[0,6],
       observedBand:[0,3],observedRound:[0,LAST],count:[0,MAX_ALERT],event:[0,7],noise:[0,9],
       guarded:[0,1],guard:[0,999],aftercare:[0,99],trainedUntil:[0,20],patchedUntil:[0,20],
-      handledAfterEntry:[0,1],verified:[0,1],paper:[0,1],posted:[0,1],audit:[0,1]};
+      handledAfterEntry:[0,1],verified:[0,1],respondedThisShift:[0,1],heard:[0,1],paper:[0,1],posted:[0,1],audit:[0,1]};
     for(const id of setup)res['has'+id]=[0,1];
     for(let i=1;i<=MAX_ALERT;i++)res[key(i)]=[0,999999];
     const deck=[],environmentDeck=[];
     for(const d of Object.values(defs)){
-      const count=d.copies-(['B1','C1'].includes(d.id)?1:0);
-      for(let i=0;i<count;i++)(d.id.startsWith('G')?environmentDeck:deck).push(d.id);
+      if(d.replaces)continue;
+      const swap=Object.values(defs).find(x=>x.replaces===d.id);
+      const count=d.copies+(swap?1:0)-(['B1','C1'].includes(d.id)?1:0);
+      for(let i=0;i<count;i++)(d.id.startsWith('G')?environmentDeck:deck).push(swap&&i===count-1?swap.id:d.id);
     }
     const rules={resources:Object.entries(res).map(([id,[min,max,initial=0]])=>({id,min,max,initial})),deck,environmentDeck,initialHand:3,handLimit:5,
       playerZones:['deck','hand','field','discard','buffer'],phases:[{id:'prepare',actor:'current'},{id:'morning',actor:'environment',oncePerRound:true},{id:'desk',actor:'current'},{id:'close',actor:'current'}],
@@ -204,7 +226,7 @@
       if(g.state.over)return fail('年度の記録は確定しました');
       const i=idx(g,id),a=i&&alert(g,i);if(!a||!a.investigated||!a.genuine||a.responded)return fail('調査済みで未対処の本物の警報を選んでください');
       if(r(g,'effort')<1)return fail('個別対応には工数1が必要です');
-      add(g,'effort',-1);add(g,key(i),1);
+      add(g,'effort',-1);add(g,key(i),1);put(g,'respondedThisShift',1);
       if(r(g,'invasion')>0)put(g,'handledAfterEntry',1);
       mitigate(g,active(g,'C4')?15:10,a.id+' 個別対応');
       say(g,a.id+' の対象を確認して対応した。再確認はログの精査で。');return success();
@@ -240,6 +262,7 @@
           investigateOk:!over&&!a.investigated&&r(g,'effort')>=investigateCost(),
           respondOk:!over&&a.investigated&&a.genuine&&!a.responded&&r(g,'effort')>=1,
           ...(a.investigated?{result:{genuine:a.genuine,cause:a.cause,responded:a.responded}}:{})})),
+        shift:{heard:!!r(g,'heard'),responded:!!r(g,'respondedThisShift')},
         installed:setup.filter(x=>active(g,x)).map(x=>defs[x].name),investigateCost:investigateCost(),
         hand:hand(g).map(x=>{const d=defs[x.defId],costs=cost(g,d),why=reason(g,d);
           return {uid:x.uid,id:d.id,name:d.name,category:d.category,art:d.art,desc:d.desc,cost:costs,effortCost:costs.effort,
