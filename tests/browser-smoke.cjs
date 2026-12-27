@@ -121,8 +121,14 @@ async function board(p,v) {
   assert(safe,'feedback must stay in its non-overlay area');
   await noLeak(p);
 }
+// The dialog's close event is asynchronous and the page moves focus in it, so let it run before the next step.
+async function afterClose(p,action) {
+  await p.evaluate(()=>{window.__dialogClosed=new Promise(r=>document.getElementById('dialog').addEventListener('close',()=>r(),{once:true}));});
+  await action();
+  await p.evaluate(()=>window.__dialogClosed);
+}
 async function closeDialog(p) {
-  if(await p.locator('#dialog').isVisible()) await p.keyboard.press('Escape');
+  if(await p.locator('#dialog').isVisible()) await afterClose(p,()=>p.keyboard.press('Escape'));
   assert(!(await p.locator('#dialog').isVisible()),'Escape did not close the dialog');
 }
 async function endReport(p,v,key) {
@@ -212,11 +218,11 @@ async function keyboard(browser,url) {
   await p.locator('#reserve').click();
   assert.match(await p.locator('#dialogBody').textContent(),/締めの確認画面/);
   assert.equal(await p.locator('#emergency, #openWarning').count(),0,'early stop must not be playable');
-  await p.locator('#reserveClose').click();
+  await afterClose(p,()=>p.locator('#reserveClose').click());
   assert.equal(await p.evaluate(()=>document.activeElement.id),'reserve');
   await p.locator('#alerts [data-alert]').first().click();
   await p.locator('#backToInbox').click();assert.equal(await p.locator('#dialogTitle').textContent(),'警報受信箱');
-  await p.locator('#inboxClose').click();assert.equal(await p.evaluate(()=>document.activeElement.dataset.alert),'N1');
+  await afterClose(p,()=>p.locator('#inboxClose').click());assert.equal(await p.evaluate(()=>document.activeElement.dataset.alert),'N1');
   await p.locator('#help').focus();await p.keyboard.press('Enter');
   assert(await p.locator('#dialog').isVisible());
   for(let i=0;i<6;i++){await p.keyboard.press('Tab');assert(await p.locator('#dialog').evaluate(d=>d.contains(document.activeElement)||document.activeElement===document.body),'keyboard focus reached a control behind the modal');}
